@@ -1,6 +1,3 @@
-# Browser-only local config
-config.js
-
 # Local secrets (commit only sanitized examples)
 .dev.vars
 .dev.vars.*
@@ -11,16 +8,11 @@ config.js
 worker/.dev.vars
 worker/.dev.vars.*
 
-# Example files
-*example*
-
 # Cloudflare local state
 .wrangler/
 worker/.wrangler/
 
-# Worker source files, including examples
-*worker*.js
-worker/tcggo-worker.js
+# Legacy local copies
 worker/wrangler.toml
 
 # Dependencies, build output, logs, and coverage

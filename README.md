@@ -1,145 +1,142 @@
 # TCGGO API Lab
 
-A small browser UI and Cloudflare Worker proxy for testing TCGGO/RapidAPI card,
-product, sold-price, and price-history endpoints without exposing the API key in
-the browser.
+A browser test UI and Cloudflare Worker proxy for TCGGO/RapidAPI. The API key
+stays in Cloudflare or local Wrangler secrets and is never sent to the browser.
 
-## Project layout
+## Canonical files
 
 ```text
-tcggo-worker.js                         Cloudflare Worker source
-wrangler.toml                           Committed Worker configuration
-.dev.vars.example                       Safe local-secret template
-config.example.js                       Safe browser-config template
-.github/workflows/deploy-tcggo-worker.yml
-                                        Optional GitHub deployment
-index.html, app.js, styles.css           Local test UI
+tcggo-worker.js       The only Worker source to deploy
+wrangler.toml         Local Wrangler configuration
+.dev.vars.example     Safe local-secret template
+config.example.js     Safe browser-config template
+index.html
+app.js
+styles.css
 ```
 
-The root-level Worker files are the active setup. The `worker/*.example.*` files
-are older reference copies and are not used by the npm commands.
+Do not use an example Worker from the old `worker/` directory. The current
+TCGGO upstream routes omit the `pokemon` path segment; `tcggo-worker.js`
+contains the corrected route mapping.
 
-## Local setup (PowerShell)
+## Cloudflare Dashboard deployment
 
-Requirements:
+GitHub Actions and GitHub Cloudflare secrets are not required.
 
-- Node.js 20.18.1 or newer (Node.js 22 LTS is recommended)
-- npm
-- Python 3 for the simple local UI server
-- A TCGGO/RapidAPI key
+1. Open the `pokevalutor-v2` Worker in Cloudflare.
+2. Select **Edit code**.
+3. Replace the Worker code with the complete contents of `tcggo-worker.js`.
+4. Deploy the change.
+5. Under **Settings → Variables and Secrets**, confirm `TCGGO_API_KEY` exists
+   as an encrypted secret.
 
-Install the committed development dependency:
+Only `TCGGO_API_KEY` is required. The Worker has defaults for the API host,
+authentication mode, timeout, cache duration, and allowed origins. You can
+override those defaults with the non-secret values shown in `wrangler.toml`.
 
-```powershell
-npm install
-```
-
-Local `config.js` and `.dev.vars` are already created when using this workspace.
-For a fresh clone, create them from the committed examples:
-
-```powershell
-Copy-Item config.example.js config.js
-Copy-Item .dev.vars.example .dev.vars
-```
-
-Open `.dev.vars` and set the real key:
-
-```dotenv
-TCGGO_API_KEY="your-real-key"
-```
-
-Do not put this key in `wrangler.toml`, `config.js`, frontend JavaScript, or a
-committed file.
-
-Start the Worker in terminal 1:
-
-```powershell
-npm run worker
-```
-
-Start the browser UI in terminal 2:
-
-```powershell
-npm start
-```
-
-Open <http://localhost:5173>. The local Worker runs at
-<http://localhost:8787>.
-
-Quick health check:
-
-```powershell
-Invoke-RestMethod http://localhost:8787/health
-```
-
-## First manual Cloudflare deployment
-
-Authenticate Wrangler:
-
-```powershell
-npm run cf:login
-npm run cf:whoami
-```
-
-Upload the production API key. Wrangler prompts for its value and stores it as
-an encrypted Worker secret:
-
-```powershell
-npm run secret:put
-```
-
-Deploy:
-
-```powershell
-npm run deploy
-```
-
-The configured production Worker is:
+Production Worker:
 
 ```text
 https://pokevalutor-v2.lreyperez18.workers.dev
 ```
 
-Use that URL in your deployed frontend configuration. The ignored local
-`config.js` can also use it when you want the local UI to test the live Worker.
+## GitHub Pages
 
-Before using a production frontend, update `ALLOWED_ORIGINS` in `wrangler.toml`
-to include its exact origin.
+This frontend is fully static and works while your computer is off. It calls
+the deployed Cloudflare Worker directly.
 
-## GitHub Actions deployment
+No GitHub repository secrets or variables are required. The committed
+`config.js` contains only the public Worker URL; the TCGGO API key remains in
+Cloudflare's encrypted Worker secrets.
 
-The workflow deploys on relevant pushes to `main` and can also be run manually.
-Add these repository secrets under **Settings → Secrets and variables →
-Actions**:
+To publish:
 
-- `CLOUDFLARE_API_TOKEN` — a scoped token with Workers edit permission
-- `CLOUDFLARE_ACCOUNT_ID` — the target Cloudflare account ID
-- `TCGGO_API_KEY` — the TCGGO/RapidAPI key used by the Worker
+1. Push the repository to GitHub.
+2. Open **Repository Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**.
+4. Select the `main` branch and `/ (root)` folder.
+5. Save.
 
-The workflow uploads `TCGGO_API_KEY` as an encrypted Worker secret and then
-deploys the Worker. None of these values belong in the repository.
+The expected project URL is:
 
-## Useful commands
+```text
+https://louie-rp.github.io/PokeValutor-V2/
+```
+
+If `ALLOWED_ORIGINS` is configured in the Cloudflare dashboard, include the
+origin `https://louie-rp.github.io`. Do not include `/PokeValutor-V2/` because
+CORS uses only the scheme and hostname.
+
+Test after deployment:
 
 ```powershell
-npm run check       # syntax-check Worker and browser JavaScript
-npm run worker      # run the local Worker on port 8787
-npm run deploy      # deploy to Cloudflare
-npm run cf:whoami   # show the authenticated Cloudflare account
+Invoke-RestMethod "https://pokevalutor-v2.lreyperez18.workers.dev/health"
+Invoke-RestMethod "https://pokevalutor-v2.lreyperez18.workers.dev/api/pokemon/cards/search?search=Charizard&limit=1&refresh=1"
+```
+
+The health response should report `"service": "pokevaluator-tcggo-proxy"` and
+`"hasApiKey": true`. If it still reports `tcggo-api-lab-worker`, the old
+example code is still deployed.
+
+## Local development
+
+Requirements:
+
+- Node.js 20.18.1 or newer; Node.js 22 LTS is recommended
+- npm
+- Python 3 for the static browser server
+
+For a fresh clone:
+
+```powershell
+npm install
+Copy-Item .dev.vars.example .dev.vars
+Copy-Item config.example.js config.js
+```
+
+Set the local key in the ignored `.dev.vars` file:
+
+```dotenv
+TCGGO_API_KEY="your-real-key"
+```
+
+Run the Worker:
+
+```powershell
+npm run worker
+```
+
+Run the UI in another terminal:
+
+```powershell
+npm start
+```
+
+Open <http://localhost:5173>. The committed `config.example.js` and ignored
+local `config.js` point at the deployed Worker. Change the local `config.js`
+URL to `http://localhost:8787` when testing the local Worker.
+
+## Optional Wrangler deployment
+
+Wrangler can deploy directly from your computer without GitHub:
+
+```powershell
+npm run cf:login
+npm run secret:put
+npm run deploy
 ```
 
 ## Git safety
 
-The following remain local and are ignored:
+These remain local and ignored:
 
 - `.dev.vars*` except `.dev.vars.example`
 - `.env*` except `.env.example`
-- `config.js`
 - `.wrangler/`
 - `node_modules/`
 - logs, coverage, editor folders, and OS metadata
 
-Before your first commit, verify with:
+Verify before committing:
 
 ```powershell
 git status --short

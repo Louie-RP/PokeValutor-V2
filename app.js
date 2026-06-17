@@ -1,7 +1,7 @@
 /* TCGGO API Lab - no build step */
 (function () {
   const DEFAULTS = {
-    API_BASE_URL: "http://localhost:8787",
+    API_BASE_URL: "https://pokevalutor-v2.lreyperez18.workers.dev",
     GAME: "pokemon",
     CARD_SEARCH_PARAM: "search",
     PRODUCT_SEARCH_PARAM: "search",
@@ -665,7 +665,7 @@
     const id = getId(item);
     const name = getName(item, "");
     els.marketEntityType.value = type === "product" ? "product" : "card";
-    els.marketIdParam.value = type === "product" ? "productId" : "cardId";
+    els.marketIdParam.value = "id";
     els.marketIdValue.value = id;
     els.marketNameValue.value = name;
   }

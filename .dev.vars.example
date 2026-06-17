@@ -1,0 +1,13 @@
+# Copy this committed example to .dev.vars for local Wrangler development.
+# Never commit the resulting .dev.vars file.
+
+TCGGO_API_KEY="paste_your_tcggo_or_rapidapi_key_here"
+
+# Optional overrides:
+# TCGGO_API_BASE_URL="https://pokemon-tcg-api.p.rapidapi.com"
+# TCGGO_API_HOST="pokemon-tcg-api.p.rapidapi.com"
+# TCGGO_AUTH_MODE="headers"
+# TCGGO_DEFAULT_GAME="pokemon"
+# TCGGO_TIMEOUT_MS="10000"
+# CACHE_TTL_SECONDS="900"
+# ALLOWED_ORIGINS="http://localhost:5173,https://www.pokevaluator.com,https://pokevaluator.com"
