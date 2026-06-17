@@ -1,0 +1,24 @@
+{
+  "name": "tcggo-api-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal PokeValuator-style tester for TCGGO card/product/pricing endpoints.",
+  "engines": {
+    "node": ">=20.18.1"
+  },
+  "scripts": {
+    "start": "python -m http.server 5173",
+    "worker": "wrangler dev --local --port 8787",
+    "deploy": "wrangler deploy",
+    "cf:login": "wrangler login",
+    "cf:whoami": "wrangler whoami",
+    "secret:put": "wrangler secret put TCGGO_API_KEY",
+    "check": "npm run check:worker && npm run check:app",
+    "check:worker": "node --check tcggo-worker.js",
+    "check:app": "node --check app.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

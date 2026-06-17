@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TCGGO API Lab | PokéValuator</title>
+  <meta name="description" content="Standalone tester for TCGGO card, product, eBay sold, sold offer, and price history endpoints." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="TCGGO API Lab home">
+        <span class="brand-mark">PV</span>
+        <span>
+          <strong>TCGGO API Lab</strong>
+          <small>PokéValuator test project</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="#cards">Cards</a>
+        <a href="#products">Products</a>
+        <a href="#market-data">Market Data</a>
+        <a href="#raw">Raw JSON</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="shell hero-grid">
+        <div>
+          <p class="eyebrow">Safe API testing</p>
+          <h1>Test TCGGO without touching your Scrydex credits.</h1>
+          <p class="hero-copy">
+            Search cards and products, open details, inspect graded / eBay / history payloads,
+            and compare values before deciding whether to replace Scrydex in PokéValuator.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#cards">Search Cards</a>
+            <a class="button secondary" href="#products">Search Products</a>
+          </div>
+        </div>
+
+        <aside class="status-card" aria-label="Connection settings">
+          <h2>Connection</h2>
+          <dl class="mini-stats">
+            <div>
+              <dt>Worker</dt>
+              <dd id="worker-base">Loading...</dd>
+            </div>
+            <div>
+              <dt>Game</dt>
+              <dd id="game-value">pokemon</dd>
+            </div>
+            <div>
+              <dt>Requests today</dt>
+              <dd id="request-count">0</dd>
+            </div>
+          </dl>
+          <button id="health-check" class="button secondary full" type="button">Check Worker Health</button>
+          <p id="health-status" class="muted" role="status" aria-live="polite"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="shell settings-panel" aria-labelledby="settings-title">
+      <div>
+        <p class="eyebrow">Config</p>
+        <h2 id="settings-title">Project settings</h2>
+      </div>
+
+      <div class="settings-grid">
+        <label>
+          Worker base URL
+          <input id="api-base" type="url" placeholder="http://localhost:8787" />
+        </label>
+        <label>
+          Game
+          <input id="game-input" type="text" value="pokemon" />
+        </label>
+        <label>
+          Browser cache TTL seconds
+          <input id="cache-ttl" type="number" min="0" step="60" />
+        </label>
+        <label class="checkbox">
+          <input id="force-refresh" type="checkbox" />
+          <span>Bypass cache on next request</span>
+        </label>
+      </div>
+
+      <p class="muted">
+        Your API key belongs in the Worker secret, not in this page. This tester only calls your Worker proxy.
+      </p>
+    </section>
+
+    <section id="cards" class="shell workspace" aria-labelledby="cards-title">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Cards</p>
+          <h2 id="cards-title">Search cards</h2>
+          <p class="muted">Start here to find a card ID, then click a result to load detail + market data.</p>
+        </div>
+      </div>
+
+      <form id="card-search-form" class="search-form">
+        <label>
+          Search text
+          <input id="card-query" type="search" placeholder="e.g., Charizard, Pikachu, 4/102" autocomplete="off" />
+        </label>
+        <label>
+          Search param name
+          <input id="card-search-param" type="text" value="search" />
+        </label>
+        <label>
+          Extra query params
+          <input id="card-extra-params" type="text" placeholder="limit=20&lang=en" />
+        </label>
+        <button class="button primary" type="submit">Search Cards</button>
+      </form>
+
+      <div id="card-status" class="status-line" role="status" aria-live="polite"></div>
+      <div id="card-results" class="result-grid" aria-label="Card search results"></div>
+    </section>
+
+    <section id="products" class="shell workspace" aria-labelledby="products-title">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Products</p>
+          <h2 id="products-title">Search products</h2>
+          <p class="muted">Use this for sealed products or product-level pricing checks.</p>
+        </div>
+      </div>
+
+      <form id="product-search-form" class="search-form">
+        <label>
+          Search text
+          <input id="product-query" type="search" placeholder="e.g., booster box, elite trainer box" autocomplete="off" />
+        </label>
+        <label>
+          Search param name
+          <input id="product-search-param" type="text" value="search" />
+        </label>
+        <label>
+          Extra query params
+          <input id="product-extra-params" type="text" placeholder="limit=20&lang=en" />
+        </label>
+        <button class="button primary" type="submit">Search Products</button>
+      </form>
+
+      <div id="product-status" class="status-line" role="status" aria-live="polite"></div>
+      <div id="product-results" class="result-grid" aria-label="Product search results"></div>
+    </section>
+
+    <section id="detail" class="shell detail-layout" hidden aria-labelledby="detail-title">
+      <article class="detail-card">
+        <div class="detail-media">
+          <img id="detail-image" alt="" hidden />
+        </div>
+        <div class="detail-main">
+          <p id="detail-type" class="eyebrow">Detail</p>
+          <h2 id="detail-title">Select a result</h2>
+          <p id="detail-subtitle" class="muted"></p>
+
+          <div class="detail-actions">
+            <button id="reload-detail" class="button secondary" type="button">Reload Detail</button>
+            <button id="copy-detail-id" class="button secondary" type="button">Copy ID</button>
+          </div>
+
+          <dl id="detail-fields" class="field-list"></dl>
+        </div>
+      </article>
+
+      <section class="price-panel" aria-labelledby="prices-title">
+        <h3 id="prices-title">Detected prices</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Variant / Source</th>
+                <th>Condition</th>
+                <th>Market</th>
+                <th>Low</th>
+                <th>High</th>
+              </tr>
+            </thead>
+            <tbody id="price-table-body">
+              <tr><td colspan="5">Open a result to inspect prices.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="compare-panel" aria-labelledby="compare-title">
+        <div>
+          <h3 id="compare-title">Manual Scrydex comparison</h3>
+          <p class="muted">
+            To avoid burning Scrydex credits, paste a known Scrydex value here and compare it against the selected TCGGO value.
+          </p>
+        </div>
+        <div class="compare-grid">
+          <label>
+            Scrydex baseline
+            <input id="baseline-price" type="number" min="0" step="0.01" placeholder="0.00" />
+          </label>
+          <label>
+            TCGGO selected price
+            <select id="tcggo-price-select"></select>
+          </label>
+          <output id="compare-output" class="compare-output">No comparison yet.</output>
+        </div>
+      </section>
+    </section>
+
+    <section id="market-data" class="shell workspace" aria-labelledby="market-title">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Market Data</p>
+          <h2 id="market-title">eBay sold, sold offers, and history</h2>
+          <p class="muted">
+            These calls are intentionally configurable because API parameter names can differ by provider/version.
+          </p>
+        </div>
+      </div>
+
+      <form id="market-form" class="market-form">
+        <label>
+          Entity type
+          <select id="market-entity-type">
+            <option value="card">Card</option>
+            <option value="product">Product</option>
+          </select>
+        </label>
+        <label>
+          ID param name
+          <input id="market-id-param" type="text" value="cardId" />
+        </label>
+        <label>
+          ID value
+          <input id="market-id-value" type="text" placeholder="Select a card/product or paste ID" />
+        </label>
+        <label>
+          Name/query param
+          <input id="market-name-param" type="text" value="q" />
+        </label>
+        <label>
+          Name/query value
+          <input id="market-name-value" type="text" placeholder="Auto-filled from detail" />
+        </label>
+        <label class="wide">
+          Extra query params
+          <input id="market-extra-params" type="text" placeholder="limit=20&lang=en&source=tcgplayer" />
+        </label>
+
+        <div class="market-buttons">
+          <button class="button secondary" data-market-endpoint="ebay-sold-prices" type="button">Load eBay Sold Prices</button>
+          <button class="button secondary" data-market-endpoint="ebay-sold-offers" type="button">Load eBay Sold Offers</button>
+          <button class="button secondary" data-market-endpoint="history-prices" type="button">Load History Prices</button>
+        </div>
+      </form>
+
+      <div id="market-status" class="status-line" role="status" aria-live="polite"></div>
+      <div id="market-summary" class="result-grid"></div>
+    </section>
+
+    <section id="raw" class="shell raw-panel" aria-labelledby="raw-title">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Debug</p>
+          <h2 id="raw-title">Raw API response</h2>
+        </div>
+        <button id="copy-raw" class="button secondary" type="button">Copy JSON</button>
+      </div>
+      <pre id="raw-json">{}</pre>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <p>TCGGO API Lab. Built for quick validation before touching PokéValuator production.</p>
+    </div>
+  </footer>
+
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

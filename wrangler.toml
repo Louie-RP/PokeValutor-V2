@@ -1,0 +1,15 @@
+name = "pokevalutor-v2"
+main = "tcggo-worker.js"
+compatibility_date = "2026-06-17"
+
+[secrets]
+required = ["TCGGO_API_KEY"]
+
+[vars]
+TCGGO_API_BASE_URL = "https://pokemon-tcg-api.p.rapidapi.com"
+TCGGO_API_HOST = "pokemon-tcg-api.p.rapidapi.com"
+TCGGO_AUTH_MODE = "headers"
+TCGGO_DEFAULT_GAME = "pokemon"
+TCGGO_TIMEOUT_MS = "10000"
+CACHE_TTL_SECONDS = "900"
+ALLOWED_ORIGINS = "http://localhost:5173,https://www.pokevaluator.com,https://pokevaluator.com"
