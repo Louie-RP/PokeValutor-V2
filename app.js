@@ -439,14 +439,16 @@
   }
 
   function getName(item, fallback) {
-    return safeString(item?.name || item?.title || item?.cardName || item?.card_name || item?.productName || item?.product_name, fallback || "Unknown");
+    return safeString(item?.name || item?.title || item?.listingTitle || item?.listing_title || item?.cardName || item?.card_name || item?.productName || item?.product_name, fallback || "Unknown");
   }
 
   function getSubtitle(item) {
     const setName = safeString(item?.set?.name || item?.expansion?.name || item?.setName || item?.set_name || item?.expansionName || item?.expansion_name);
     const number = safeString(item?.number || item?.card_no || item?.cardNo || item?.collectorNumber || item?.collector_number);
     const rarity = safeString(item?.rarity || item?.rarityName || item?.rarity_name);
-    return [setName, number ? `#${number}` : "", rarity].filter(Boolean).join(" • ");
+    const price = item?.price ?? item?.salePrice ?? item?.sale_price ?? item?.soldPrice ?? item?.sold_price ?? item?.amount;
+    const date = safeString(item?.soldAt || item?.sold_at || item?.date || item?.createdAt || item?.created_at);
+    return [setName, number ? `#${number}` : "", rarity, Number.isFinite(Number(price)) ? formatMoney(price) : "", date].filter(Boolean).join(" • ");
   }
 
   function getImage(item) {
@@ -678,7 +680,10 @@
       els.marketSummary.innerHTML = "";
       for (const row of rows.slice(0, 24)) {
         const div = document.createElement("article");
-        div.className = "result-card";
+        div.className = "result-card market-result";
+        div.tabIndex = 0;
+        div.setAttribute("role", "button");
+        div.setAttribute("aria-label", `View raw JSON for ${row.name}`);
         div.innerHTML = `
           <span class="result-card-body">
             <h3>${escapeHtml(row.name)}</h3>
@@ -686,6 +691,18 @@
             <span class="badge-row">${row.badges.map((b) => `<span class="badge">${escapeHtml(b)}</span>`).join("")}</span>
           </span>
         `;
+        const showRaw = () => {
+          setRaw(row.raw);
+          els.marketStatus.textContent = `Showing raw JSON for ${row.name}.`;
+          document.getElementById("raw").scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+        div.addEventListener("click", showRaw);
+        div.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            showRaw();
+          }
+        });
         els.marketSummary.appendChild(div);
       }
       return;
